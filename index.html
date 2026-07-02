@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数当てゲーム 🎯</title>
+<style>
+  :root {
+    --bg1: #ffe0ec;
+    --bg2: #e0f0ff;
+    --card: #ffffff;
+    --accent: #ff8fb1;
+    --accent-dark: #f4679a;
+    --text: #5a5568;
+    --muted: #9a94a8;
+    --ok: #7bd0a8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    color: var(--text);
+    padding: 20px;
+  }
+  .card {
+    background: var(--card);
+    width: 100%;
+    max-width: 380px;
+    border-radius: 28px;
+    padding: 32px 28px 36px;
+    box-shadow: 0 18px 50px rgba(244, 103, 154, 0.18);
+    text-align: center;
+  }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  .range { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .feedback {
+    font-size: 20px;
+    font-weight: 700;
+    min-height: 30px;
+    margin: 8px 0 20px;
+    transition: color .2s;
+  }
+  .up { color: var(--accent-dark); }
+  .down { color: #6aa9e0; }
+  .win { color: var(--ok); }
+  input[type="number"] {
+    width: 100%;
+    font-size: 24px;
+    text-align: center;
+    padding: 14px;
+    border: 2px solid #ffd6e4;
+    border-radius: 16px;
+    outline: none;
+    color: var(--text);
+    -moz-appearance: textfield;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input:focus { border-color: var(--accent); }
+  button {
+    width: 100%;
+    margin-top: 14px;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 14px;
+    border: none;
+    border-radius: 16px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    transition: transform .1s, background .2s;
+  }
+  button:hover { background: var(--accent-dark); }
+  button:active { transform: scale(0.97); }
+  button.secondary { background: #eef0f6; color: var(--text); }
+  button.secondary:hover { background: #e2e5ef; }
+  .stats { margin-top: 20px; font-size: 14px; color: var(--muted); }
+  .stats b { color: var(--text); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>数当てゲーム 🎯</h1>
+    <p class="subtitle">1〜100 のひみつの数字を当てよう！</p>
+    <p class="range" id="range">残りの範囲: 1 〜 100</p>
+
+    <div class="feedback" id="feedback">数字を入力してね</div>
+
+    <div id="playArea">
+      <input type="number" id="guess" min="1" max="100" placeholder="1〜100" autofocus />
+      <button id="guessBtn">よそう！</button>
+    </div>
+
+    <div id="winArea" class="hidden">
+      <button id="restartBtn">もう一回あそぶ 🔄</button>
+    </div>
+
+    <div class="stats">
+      チャレンジ回数: <b id="tries">0</b> 回
+    </div>
+  </div>
+
+<script>
+  let answer, tries, low, high;
+  const feedback = document.getElementById('feedback');
+  const rangeEl = document.getElementById('range');
+  const triesEl = document.getElementById('tries');
+  const input = document.getElementById('guess');
+  const guessBtn = document.getElementById('guessBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const playArea = document.getElementById('playArea');
+  const winArea = document.getElementById('winArea');
+
+  function newGame() {
+    answer = Math.floor(Math.random() * 100) + 1;
+    tries = 0; low = 1; high = 100;
+    triesEl.textContent = '0';
+    rangeEl.textContent = '残りの範囲: 1 〜 100';
+    feedback.textContent = '数字を入力してね';
+    feedback.className = 'feedback';
+    input.value = '';
+    playArea.classList.remove('hidden');
+    winArea.classList.add('hidden');
+    input.focus();
+  }
+
+  function check() {
+    const val = parseInt(input.value, 10);
+    if (isNaN(val) || val < 1 || val > 100) {
+      feedback.textContent = '1〜100 の数字を入れてね';
+      feedback.className = 'feedback up';
+      return;
+    }
+    tries++;
+    triesEl.textContent = tries;
+    if (val === answer) {
+      feedback.textContent = `🎉 正解！ ${tries}回で当たり！`;
+      feedback.className = 'feedback win';
+      playArea.classList.add('hidden');
+      winArea.classList.remove('hidden');
+      return;
+    }
+    if (val < answer) {
+      feedback.textContent = '⬆️ もっと大きい！';
+      feedback.className = 'feedback up';
+      low = Math.max(low, val + 1);
+    } else {
+      feedback.textContent = '⬇️ もっと小さい！';
+      feedback.className = 'feedback down';
+      high = Math.min(high, val - 1);
+    }
+    rangeEl.textContent = `残りの範囲: ${low} 〜 ${high}`;
+    input.value = '';
+    input.focus();
+  }
+
+  guessBtn.addEventListener('click', check);
+  restartBtn.addEventListener('click', newGame);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+
+  newGame();
+</script>
+</body>
+</html>
